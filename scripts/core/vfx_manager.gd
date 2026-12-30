@@ -22,14 +22,14 @@ var _quad_mesh: QuadMesh
 var _gems_active: Array[Dictionary] = []
 var _chests_active: Array[Dictionary] = []
 
-const EXP_POOL_SIZE := 24
-const RING_POOL_SIZE := 22
-const LIGHT_POOL_SIZE := 4
-const BEAM_POOL_SIZE := 40
-const SPARK_POOL_SIZE := 140
-const DMG_POOL_SIZE := 48
-const GEM_POOL_SIZE := 260
-const CHEST_POOL_SIZE := 6
+const EXP_POOL_SIZE := 16
+const RING_POOL_SIZE := 16
+const LIGHT_POOL_SIZE := 3
+const BEAM_POOL_SIZE := 28
+const SPARK_POOL_SIZE := 84
+const DMG_POOL_SIZE := 32
+const GEM_POOL_SIZE := 150
+const CHEST_POOL_SIZE := 4
 
 func setup(shared_halo: GradientTexture2D) -> void:
 	halo_tex = shared_halo

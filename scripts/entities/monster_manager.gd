@@ -6,8 +6,8 @@ signal boss_hp_changed(hp: float, max_hp: float)
 signal boss_defeated(pos: Vector3)
 signal monster_killed(total_kills: int)
 
-const MAX_MONSTERS := 220
-const MAX_ENEMY_BULLETS := 42
+const MAX_MONSTERS := 140
+const MAX_ENEMY_BULLETS := 28
 
 var grid: SpatialGrid = SpatialGrid.new(3.0)
 var positions: PackedVector3Array = PackedVector3Array()
@@ -179,16 +179,20 @@ func _build_visual_for(m: Dictionary, kind: String) -> void:
 	match kind:
 		"slime":
 			var body := SphereMesh.new()
-			body.radius = 0.52
-			body.height = 0.78
+			body.radius = 0.54
+			body.height = 0.80
 			body.radial_segments = 12
 			body.rings = 7
 			add_part.call(vis, body, _shared_mats["slime"], Vector3(0, 0.36, 0))
+			var inner := SphereMesh.new()
+			inner.radius = 0.28
+			inner.height = 0.42
+			add_part.call(vis, inner, _shared_mats["cyan_glow"], Vector3(0, 0.34, 0.04))
 			var em := SphereMesh.new()
-			em.radius = 0.075
-			em.height = 0.15
-			add_part.call(vis, em, _shared_mats["slime_eye"], Vector3(-0.18, 0.44, -0.44))
-			add_part.call(vis, em, _shared_mats["slime_eye"], Vector3(0.18, 0.44, -0.44))
+			em.radius = 0.08
+			em.height = 0.16
+			add_part.call(vis, em, _shared_mats["slime_eye"], Vector3(-0.19, 0.44, -0.45))
+			add_part.call(vis, em, _shared_mats["slime_eye"], Vector3(0.19, 0.44, -0.45))
 		"shroom":
 			var stem := CylinderMesh.new()
 			stem.top_radius = 0.24
@@ -197,8 +201,8 @@ func _build_visual_for(m: Dictionary, kind: String) -> void:
 			stem.radial_segments = 8
 			add_part.call(vis, stem, _shared_mats["shroom_stem"], Vector3(0, 0.24, 0))
 			var cap := SphereMesh.new()
-			cap.radius = 0.46
-			cap.height = 0.42
+			cap.radius = 0.48
+			cap.height = 0.44
 			cap.radial_segments = 12
 			cap.rings = 6
 			add_part.call(vis, cap, _shared_mats["shroom_cap"], Vector3(0, 0.58, 0))
@@ -207,93 +211,112 @@ func _build_visual_for(m: Dictionary, kind: String) -> void:
 			spot.height = 0.12
 			add_part.call(vis, spot, _shared_mats["shroom_stem"], Vector3(-0.18, 0.76, -0.15))
 			add_part.call(vis, spot, _shared_mats["shroom_stem"], Vector3(0.20, 0.74, 0.12))
+			add_part.call(vis, spot, _shared_mats["shroom_stem"], Vector3(0.0, 0.79, -0.22))
 			var eye := SphereMesh.new()
-			eye.radius = 0.06
-			eye.height = 0.12
+			eye.radius = 0.065
+			eye.height = 0.13
 			add_part.call(vis, eye, _shared_mats["slime_eye"], Vector3(-0.11, 0.32, -0.25))
 			add_part.call(vis, eye, _shared_mats["slime_eye"], Vector3(0.11, 0.32, -0.25))
 		"bat":
 			var body := SphereMesh.new()
-			body.radius = 0.30
-			body.height = 0.60
+			body.radius = 0.32
+			body.height = 0.62
 			body.radial_segments = 10
 			body.rings = 6
 			add_part.call(vis, body, _shared_mats["bat_body"], Vector3(0, 1.05, 0))
+			var ear := CylinderMesh.new()
+			ear.top_radius = 0.02
+			ear.bottom_radius = 0.09
+			ear.height = 0.24
+			ear.radial_segments = 4
+			add_part.call(vis, ear, _shared_mats["bat_body"], Vector3(-0.16, 1.38, -0.04), Vector3(0, 0, 18))
+			add_part.call(vis, ear, _shared_mats["bat_body"], Vector3(0.16, 1.38, -0.04), Vector3(0, 0, -18))
 			var wm := BoxMesh.new()
-			wm.size = Vector3(0.62, 0.07, 0.34)
-			m.wing_l = add_part.call(vis, wm, _shared_mats["bat_body"], Vector3(-0.46, 1.12, 0.0), Vector3(0, 0, 15))
-			m.wing_r = add_part.call(vis, wm, _shared_mats["bat_body"], Vector3(0.46, 1.12, 0.0), Vector3(0, 0, -15))
-			var em := SphereMesh.new()
-			em.radius = 0.065
-			em.height = 0.13
-			add_part.call(vis, em, _shared_mats["bat_eye"], Vector3(-0.12, 1.10, -0.25))
-			add_part.call(vis, em, _shared_mats["bat_eye"], Vector3(0.12, 1.10, -0.25))
-		"skeleton":
-			var torso := BoxMesh.new()
-			torso.size = Vector3(0.58, 0.62, 0.42)
-			add_part.call(vis, torso, _shared_mats["iron"], Vector3(0, 0.48, 0))
-			var skull := SphereMesh.new()
-			skull.radius = 0.34
-			skull.height = 0.62
-			skull.radial_segments = 10
-			skull.rings = 6
-			add_part.call(vis, skull, _shared_mats["bone"], Vector3(0, 1.02, 0))
-			var helm := CylinderMesh.new()
-			helm.top_radius = 0.28
-			helm.bottom_radius = 0.38
-			helm.height = 0.28
-			helm.radial_segments = 8
-			add_part.call(vis, helm, _shared_mats["iron"], Vector3(0, 1.24, 0))
-			var shield := BoxMesh.new()
-			shield.size = Vector3(0.16, 0.66, 0.56)
-			add_part.call(vis, shield, _shared_mats["iron"], Vector3(-0.42, 0.56, -0.18))
+			wm.size = Vector3(0.66, 0.07, 0.36)
+			m.wing_l = add_part.call(vis, wm, _shared_mats["bat_body"], Vector3(-0.48, 1.12, 0.0), Vector3(0, 0, 15))
+			m.wing_r = add_part.call(vis, wm, _shared_mats["bat_body"], Vector3(0.48, 1.12, 0.0), Vector3(0, 0, -15))
 			var em := SphereMesh.new()
 			em.radius = 0.07
 			em.height = 0.14
-			add_part.call(vis, em, _shared_mats["cyan_glow"], Vector3(-0.12, 1.00, -0.29))
-			add_part.call(vis, em, _shared_mats["cyan_glow"], Vector3(0.12, 1.00, -0.29))
+			add_part.call(vis, em, _shared_mats["bat_eye"], Vector3(-0.12, 1.10, -0.26))
+			add_part.call(vis, em, _shared_mats["bat_eye"], Vector3(0.12, 1.10, -0.26))
+		"skeleton":
+			var torso := BoxMesh.new()
+			torso.size = Vector3(0.60, 0.64, 0.44)
+			add_part.call(vis, torso, _shared_mats["iron"], Vector3(0, 0.48, 0))
+			var skull := SphereMesh.new()
+			skull.radius = 0.35
+			skull.height = 0.64
+			skull.radial_segments = 10
+			skull.rings = 6
+			add_part.call(vis, skull, _shared_mats["bone"], Vector3(0, 1.04, 0))
+			var helm := CylinderMesh.new()
+			helm.top_radius = 0.28
+			helm.bottom_radius = 0.39
+			helm.height = 0.28
+			helm.radial_segments = 8
+			add_part.call(vis, helm, _shared_mats["iron"], Vector3(0, 1.26, 0))
+			var horn := CylinderMesh.new()
+			horn.top_radius = 0.02
+			horn.bottom_radius = 0.08
+			horn.height = 0.34
+			horn.radial_segments = 5
+			add_part.call(vis, horn, _shared_mats["boss_gold"], Vector3(-0.34, 1.40, 0.0), Vector3(0, 0, 46))
+			add_part.call(vis, horn, _shared_mats["boss_gold"], Vector3(0.34, 1.40, 0.0), Vector3(0, 0, -46))
+			var shield := BoxMesh.new()
+			shield.size = Vector3(0.16, 0.68, 0.58)
+			add_part.call(vis, shield, _shared_mats["iron"], Vector3(-0.44, 0.56, -0.18))
+			var em := SphereMesh.new()
+			em.radius = 0.075
+			em.height = 0.15
+			add_part.call(vis, em, _shared_mats["cyan_glow"], Vector3(-0.12, 1.02, -0.30))
+			add_part.call(vis, em, _shared_mats["cyan_glow"], Vector3(0.12, 1.02, -0.30))
 		"wraith":
 			var robe := CylinderMesh.new()
 			robe.top_radius = 0.22
-			robe.bottom_radius = 0.52
-			robe.height = 1.05
+			robe.bottom_radius = 0.54
+			robe.height = 1.08
 			robe.radial_segments = 10
 			add_part.call(vis, robe, _shared_mats["wraith"], Vector3(0, 0.78, 0))
 			var hood := SphereMesh.new()
-			hood.radius = 0.32
-			hood.height = 0.62
+			hood.radius = 0.33
+			hood.height = 0.64
 			hood.radial_segments = 10
 			hood.rings = 6
-			add_part.call(vis, hood, _shared_mats["wraith"], Vector3(0, 1.32, 0))
+			add_part.call(vis, hood, _shared_mats["wraith"], Vector3(0, 1.34, 0))
 			var core := SphereMesh.new()
-			core.radius = 0.18
-			core.height = 0.36
+			core.radius = 0.20
+			core.height = 0.40
 			add_part.call(vis, core, _shared_mats["magenta_glow"], Vector3(0, 0.90, -0.26))
 		"boss":
 			var torso := BoxMesh.new()
-			torso.size = Vector3(2.2, 2.1, 1.5)
-			add_part.call(vis, torso, _shared_mats["boss_stone"], Vector3(0, 1.45, 0))
+			torso.size = Vector3(2.3, 2.2, 1.6)
+			add_part.call(vis, torso, _shared_mats["boss_stone"], Vector3(0, 1.48, 0))
+			var chest_core := SphereMesh.new()
+			chest_core.radius = 0.48
+			chest_core.height = 0.96
+			add_part.call(vis, chest_core, _shared_mats["boss_crystal"], Vector3(0, 1.55, -0.78))
 			var head := BoxMesh.new()
-			head.size = Vector3(1.15, 1.0, 1.05)
-			add_part.call(vis, head, _shared_mats["boss_stone"], Vector3(0, 2.85, -0.1))
+			head.size = Vector3(1.2, 1.05, 1.1)
+			add_part.call(vis, head, _shared_mats["boss_stone"], Vector3(0, 2.90, -0.1))
 			var crown := CylinderMesh.new()
-			crown.top_radius = 0.78
-			crown.bottom_radius = 0.62
-			crown.height = 0.42
+			crown.top_radius = 0.82
+			crown.bottom_radius = 0.64
+			crown.height = 0.44
 			crown.radial_segments = 6
-			add_part.call(vis, crown, _shared_mats["boss_gold"], Vector3(0, 3.48, -0.1))
+			add_part.call(vis, crown, _shared_mats["boss_gold"], Vector3(0, 3.56, -0.1))
 			var sh_crys := CylinderMesh.new()
 			sh_crys.top_radius = 0.04
-			sh_crys.bottom_radius = 0.48
-			sh_crys.height = 1.45
+			sh_crys.bottom_radius = 0.50
+			sh_crys.height = 1.55
 			sh_crys.radial_segments = 5
-			add_part.call(vis, sh_crys, _shared_mats["boss_crystal"], Vector3(-1.35, 2.35, 0.0), Vector3(0, 0, 28))
-			add_part.call(vis, sh_crys, _shared_mats["boss_crystal"], Vector3(1.35, 2.35, 0.0), Vector3(0, 0, -28))
+			add_part.call(vis, sh_crys, _shared_mats["boss_crystal"], Vector3(-1.42, 2.40, 0.0), Vector3(0, 0, 28))
+			add_part.call(vis, sh_crys, _shared_mats["boss_crystal"], Vector3(1.42, 2.40, 0.0), Vector3(0, 0, -28))
 			var em := SphereMesh.new()
-			em.radius = 0.16
-			em.height = 0.32
-			add_part.call(vis, em, _shared_mats["boss_crystal"], Vector3(-0.28, 2.90, -0.60))
-			add_part.call(vis, em, _shared_mats["boss_crystal"], Vector3(0.28, 2.90, -0.60))
+			em.radius = 0.17
+			em.height = 0.34
+			add_part.call(vis, em, _shared_mats["boss_crystal"], Vector3(-0.30, 2.95, -0.62))
+			add_part.call(vis, em, _shared_mats["boss_crystal"], Vector3(0.30, 2.95, -0.62))
 			# Telegraph ring under boss
 			var tr := MeshInstance3D.new()
 			var tq := TorusMesh.new()

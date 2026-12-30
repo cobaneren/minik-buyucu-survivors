@@ -50,10 +50,42 @@ const COL_CREAM := Color(1.0, 0.97, 0.90)
 const COL_MUTED := Color(0.76, 0.82, 0.94)
 const COL_HP := Color(0.30, 0.92, 0.56)
 
+var _level_panel: PanelContainer
+var _chest_panel: PanelContainer
+var _pause_panel: PanelContainer
+var _gameover_panel: PanelContainer
+var _title_top_bar: ColorRect
+var _title_bot_bar: ColorRect
+var _title_top_margin: MarginContainer
+var _title_bot_margin: MarginContainer
+
 func _ready() -> void:
 	layer = 10
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_build_ui()
+	get_viewport().size_changed.connect(_on_viewport_resized)
+	_on_viewport_resized()
+
+func _on_viewport_resized() -> void:
+	var sz := get_viewport().get_visible_rect().size
+	var is_land := sz.x > sz.y
+	if _title_top_bar:
+		_title_top_bar.offset_bottom = 175.0 if is_land else 260.0
+	if _title_bot_bar:
+		_title_bot_bar.offset_top = -155.0 if is_land else -240.0
+	if _title_top_margin:
+		_title_top_margin.add_theme_constant_override("margin_top", 22 if is_land else 56)
+	if _title_bot_margin:
+		_title_bot_margin.offset_top = -148.0 if is_land else -215.0
+		_title_bot_margin.add_theme_constant_override("margin_bottom", 22 if is_land else 46)
+	if _level_panel:
+		_level_panel.custom_minimum_size = Vector2(minf(sz.x - 40.0, 620.0), 0)
+	if _chest_panel:
+		_chest_panel.custom_minimum_size = Vector2(minf(sz.x - 40.0, 560.0), 0)
+	if _pause_panel:
+		_pause_panel.custom_minimum_size = Vector2(minf(sz.x - 40.0, 440.0), 0)
+	if _gameover_panel:
+		_gameover_panel.custom_minimum_size = Vector2(minf(sz.x - 40.0, 560.0), 0)
 
 func _style_box(bg: Color, border: Color, border_w: int = 2, radius: int = 18, pad: int = 12) -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
@@ -136,6 +168,7 @@ func _build_title_overlay() -> void:
 	_root.add_child(_title_overlay)
 
 	var top_bar := ColorRect.new()
+	_title_top_bar = top_bar
 	top_bar.color = Color(0.04, 0.055, 0.13, 0.56)
 	top_bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	top_bar.offset_bottom = 260
@@ -143,6 +176,7 @@ func _build_title_overlay() -> void:
 	_title_overlay.add_child(top_bar)
 
 	var bot_bar := ColorRect.new()
+	_title_bot_bar = bot_bar
 	bot_bar.color = Color(0.04, 0.055, 0.13, 0.68)
 	bot_bar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	bot_bar.offset_top = -240
@@ -150,6 +184,7 @@ func _build_title_overlay() -> void:
 	_title_overlay.add_child(bot_bar)
 
 	var top_margin := MarginContainer.new()
+	_title_top_margin = top_margin
 	top_margin.set_anchors_preset(Control.PRESET_TOP_WIDE)
 	top_margin.add_theme_constant_override("margin_top", 56)
 	top_margin.add_theme_constant_override("margin_left", 28)
@@ -189,6 +224,7 @@ func _build_title_overlay() -> void:
 	_title_overlay.add_child(title_mute_btn)
 
 	var bot_margin := MarginContainer.new()
+	_title_bot_margin = bot_margin
 	bot_margin.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	bot_margin.offset_top = -215
 	bot_margin.add_theme_constant_override("margin_bottom", 46)
@@ -388,6 +424,7 @@ func _build_level_modal() -> void:
 	_level_modal.add_child(center)
 
 	var panel := PanelContainer.new()
+	_level_panel = panel
 	panel.add_theme_stylebox_override("panel", _style_box(COL_BG, COL_GOLD, 3, 24, 22))
 	panel.custom_minimum_size = Vector2(610, 0)
 	center.add_child(panel)
@@ -425,6 +462,7 @@ func _build_chest_modal() -> void:
 	_chest_modal.add_child(center)
 
 	var panel := PanelContainer.new()
+	_chest_panel = panel
 	panel.add_theme_stylebox_override("panel", _style_box(COL_BG, COL_GOLD, 3, 24, 24))
 	panel.custom_minimum_size = Vector2(560, 0)
 	center.add_child(panel)
@@ -464,6 +502,7 @@ func _build_pause_modal() -> void:
 	_pause_modal.add_child(center)
 
 	var panel := PanelContainer.new()
+	_pause_panel = panel
 	panel.add_theme_stylebox_override("panel", _style_box(COL_BG, COL_CYAN, 3, 24, 28))
 	panel.custom_minimum_size = Vector2(460, 0)
 	center.add_child(panel)
@@ -501,6 +540,7 @@ func _build_gameover_modal() -> void:
 	_gameover_modal.add_child(center)
 
 	var panel := PanelContainer.new()
+	_gameover_panel = panel
 	panel.add_theme_stylebox_override("panel", _style_box(COL_BG, COL_GOLD, 3, 24, 24))
 	panel.custom_minimum_size = Vector2(580, 0)
 	center.add_child(panel)

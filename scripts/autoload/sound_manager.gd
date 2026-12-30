@@ -129,10 +129,10 @@ func _make_wav(samples: PackedFloat32Array, looping: bool = false) -> AudioStrea
 		bytes[i * 2] = s & 0xFF
 		bytes[i * 2 + 1] = (s >> 8) & 0xFF
 	wav.data = bytes
-	if looping:
+	if looping and samples.size() > 1:
 		wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
 		wav.loop_begin = 0
-		wav.loop_end = samples.size()
+		wav.loop_end = samples.size() - 1
 	return wav
 
 func _synth_tone(dur: float, f0: float, f1: float, wave: String, gain: float, noise_amt: float = 0.0) -> PackedFloat32Array:

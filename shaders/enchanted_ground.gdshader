@@ -1,17 +1,19 @@
 shader_type spatial;
 render_mode cull_back, diffuse_burley, specular_schlick_ggx;
 
-uniform vec3 base_grass : source_color = vec3(0.11, 0.21, 0.23);
-uniform vec3 stone_color : source_color = vec3(0.20, 0.26, 0.34);
-uniform vec3 moss_color : source_color = vec3(0.14, 0.30, 0.27);
-uniform vec3 ley_color : source_color = vec3(0.32, 0.88, 0.90);
+uniform vec3 meadow_dark : source_color = vec3(0.09, 0.24, 0.23);
+uniform vec3 meadow_bright : source_color = vec3(0.15, 0.36, 0.29);
+uniform vec3 stone_dark : source_color = vec3(0.24, 0.28, 0.36);
+uniform vec3 stone_light : source_color = vec3(0.36, 0.40, 0.48);
+uniform vec3 gold_seam : source_color = vec3(0.95, 0.78, 0.36);
+uniform vec3 ley_color : source_color = vec3(0.36, 0.94, 0.95);
 uniform vec2 player_xz = vec2(0.0, 0.0);
 
 varying vec3 world_pos;
 
 float hash21(vec2 p) {
-	p = fract(p * vec2(123.34, 456.21));
-	p += dot(p, p + 45.32);
+	p = fract(p * vec2(127.1, 311.7));
+	p += dot(p, p + 34.23);
 	return fract(p.x * p.y);
 }
 
@@ -32,41 +34,52 @@ void vertex() {
 
 void fragment() {
 	vec2 wp = world_pos.xz;
-	float n1 = value_noise(wp * 0.22);
-	float n2 = value_noise(wp * 0.65 + vec2(11.3, 4.7));
-	float n3 = value_noise(wp * 1.9);
+	float n1 = value_noise(wp * 0.16);
+	float n2 = value_noise(wp * 0.52 + vec2(11.3, 4.7));
+	float n3 = value_noise(wp * 1.65 + vec2(-3.2, 8.1));
+	float n4 = value_noise(wp * 3.8);
 
-	// Soft cozy mossy flagstones blended organically into meadow
-	vec2 warp = wp + vec2(n2 - 0.5, n1 - 0.5) * 0.45;
-	vec2 tile_uv = warp * 0.38;
-	vec2 tile_id = floor(tile_uv);
-	vec2 tile_f = fract(tile_uv);
-	float jitter = hash21(tile_id);
-	vec2 edge_d = min(tile_f, 1.0 - tile_f);
-	float grout = smoothstep(0.02, 0.14, min(edge_d.x, edge_d.y));
+	// Lush storybook meadow base with dappled moonlight variation
+	vec3 grass = mix(meadow_dark, meadow_bright, smoothstep(0.18, 0.85, n2 * 0.7 + n3 * 0.3));
+	// Tiny wildflowers & clover sparkles
+	float flower_seed = hash21(floor(wp * 2.1));
+	float flower_cell = length(fract(wp * 2.1) - 0.5);
+	float flower_mask = step(0.92, flower_seed) * smoothstep(0.18, 0.06, flower_cell);
+	vec3 flower_col = mix(vec3(0.45, 0.95, 0.92), vec3(1.0, 0.86, 0.45), fract(flower_seed * 17.3));
+	grass = mix(grass, flower_col, flower_mask * 0.55);
 
-	float patch_mask = smoothstep(0.42, 0.72, n1 + n2 * 0.22);
-	vec3 meadow = mix(base_grass, moss_color, smoothstep(0.22, 0.80, n2));
-	vec3 tile_tint = mix(stone_color * 0.88, stone_color * 1.14, jitter);
-	vec3 cobbled = mix(meadow * 0.78, tile_tint, grout);
-	vec3 col = mix(meadow, cobbled, patch_mask * 0.58);
+	// Curved ancient flagstone courtyard paths winding through the forest
+	vec2 warp = wp + vec2(n2 - 0.5, n1 - 0.5) * 0.65;
+	vec2 cell_uv = warp * 0.44;
+	vec2 cid = floor(cell_uv);
+	vec2 cf = fract(cell_uv) - 0.5;
+	float j = hash21(cid);
+	float stone_d = max(abs(cf.x), abs(cf.y)) + length(cf) * 0.28;
+	float stone_mask = smoothstep(0.62, 0.48, stone_d);
+	vec3 stone_col = mix(stone_dark, stone_light, j) * (0.90 + 0.18 * n3);
 
-	// Fine sparkle pebbles & subtle variation
-	col += vec3(0.02, 0.035, 0.04) * (n3 - 0.5);
+	// Blend winding stone plazas softly into meadow
+	float path_mask = smoothstep(0.44, 0.66, n1 + 0.12 * sin(wp.x * 0.14) * cos(wp.y * 0.14));
+	vec3 col = mix(grass, mix(grass * 0.72, stone_col, stone_mask), path_mask * 0.78);
 
-	// Faint glowing arcane ley-line ring intersections across the world
-	vec2 rune_cell = abs(fract(wp * 0.08 + 0.5) - 0.5);
-	float grid_line = 1.0 - smoothstep(0.008, 0.026, min(rune_cell.x, rune_cell.y));
-	float pulse = 0.55 + 0.45 * sin(TIME * 1.4 + wp.x * 0.25 + wp.y * 0.25);
-	float ring_dist = length(wp - player_xz);
-	float rune_fade = smoothstep(32.0, 6.0, ring_dist);
-	float ley = grid_line * smoothstep(0.58, 0.82, n1) * 0.35 * pulse * rune_fade;
+	// Subtle sunlit sparkle grain
+	col += vec3(0.025, 0.038, 0.035) * (n4 - 0.5);
 
-	// Tiny starlight moss speckles
-	float speck = smoothstep(0.92, 0.99, value_noise(wp * 2.8 + vec2(3.1, 7.9))) * smoothstep(0.5, 0.8, n2);
+	// Soft glowing arcane ring around plaza centers & Leo
+	float dist_p = length(wp - player_xz);
+	float rune_fade = smoothstep(30.0, 4.0, dist_p);
+	vec2 rcell = fract(wp * 0.065) - 0.5;
+	float rd = length(rcell);
+	float rune_ring = smoothstep(0.022, 0.007, abs(rd - 0.34)) * smoothstep(0.45, 0.78, n1);
+	float pulse = 0.6 + 0.4 * sin(TIME * 1.6 + wp.x * 0.18 - wp.y * 0.22);
 
-	ALBEDO = col * (0.94 + 0.08 * n2);
-	ROUGHNESS = mix(0.88, 0.64, patch_mask * grout);
-	SPECULAR = 0.25;
-	EMISSION = ley_color * (ley + speck * 0.35 * (0.6 + 0.4 * sin(TIME * 2.5 + jitter * 12.0)));
+	// Gentle glowing dust near flowers and ley-lines
+	vec3 em = ley_color * rune_ring * 0.45 * pulse * rune_fade;
+	em += flower_col * flower_mask * 0.42 * (0.65 + 0.35 * sin(TIME * 2.8 + j * 12.0));
+	em += gold_seam * smoothstep(0.56, 0.50, stone_d) * smoothstep(0.46, 0.50, stone_d) * path_mask * 0.22 * rune_fade;
+
+	ALBEDO = col;
+	ROUGHNESS = mix(0.86, 0.52, path_mask * stone_mask);
+	SPECULAR = 0.32;
+	EMISSION = em;
 }

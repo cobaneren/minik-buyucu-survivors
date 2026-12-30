@@ -27,8 +27,22 @@ func _ready() -> void:
 	_setup_camera()
 	_setup_hud()
 	_connect_signals()
+	get_viewport().size_changed.connect(_apply_orientation_camera)
+	_apply_orientation_camera()
 	state = GameState.TITLE
 	hud.show_title()
+
+func _apply_orientation_camera() -> void:
+	var sz := get_viewport().get_visible_rect().size
+	var is_land := sz.x > sz.y
+	if is_land:
+		_cam_offset = Vector3(0.0, 14.5, 11.2)
+		if camera:
+			camera.fov = 48.0
+	else:
+		_cam_offset = Vector3(0.0, 17.5, 13.5)
+		if camera:
+			camera.fov = 42.0
 
 func _create_soft_halo_texture() -> GradientTexture2D:
 	var grad := Gradient.new()
