@@ -243,9 +243,9 @@ func build_upgrade_choices(count: int) -> Array:
 			"kind": "evolve",
 			"id": sid,
 			"title": def["evo_name"],
-			"badge": "★ EVRİM!",
+			"badge": "EVRİM!",
 			"desc": def["evo_desc"],
-			"icon": def["icon"],
+			"icon": sid,
 			"color": Color(1.0, 0.84, 0.25),
 			"priority": 100
 		})
@@ -257,7 +257,7 @@ func build_upgrade_choices(count: int) -> Array:
 			var def: Dictionary = GameData.SPELL_DEFS[sid]
 			var next_lv := cur_lv + 1
 			var levels_arr: Array = def["levels"]
-			var badge := "YENİ BÜYÜ" if cur_lv == 0 else ("SV. %d → %d" % [cur_lv, next_lv])
+			var badge := "YENİ BÜYÜ" if cur_lv == 0 else ("SV. %d -> %d" % [cur_lv, next_lv])
 			var desc: String = levels_arr[clampi(next_lv - 1, 0, levels_arr.size() - 1)]
 			var prio := 2 if cur_lv > 0 else 1
 			spell_opts.append({
@@ -266,7 +266,7 @@ func build_upgrade_choices(count: int) -> Array:
 				"title": def["name"],
 				"badge": badge,
 				"desc": desc,
-				"icon": def["icon"],
+				"icon": sid,
 				"color": def["color"],
 				"priority": prio
 			})
@@ -276,14 +276,14 @@ func build_upgrade_choices(count: int) -> Array:
 		var cur_lv := int(player.tomes.get(tid, 0))
 		if cur_lv < 5:
 			var tdef: Dictionary = GameData.TOME_DEFS[tid]
-			var badge := "YENİ TILSIM" if cur_lv == 0 else ("SV. %d → %d" % [cur_lv, cur_lv + 1])
+			var badge := "YENİ TILSIM" if cur_lv == 0 else ("SV. %d -> %d" % [cur_lv, cur_lv + 1])
 			tome_opts.append({
 				"kind": "tome",
 				"id": tid,
 				"title": tdef["name"],
 				"badge": badge,
 				"desc": tdef["stat"],
-				"icon": tdef["icon"],
+				"icon": tid,
 				"color": tdef["color"],
 				"priority": 0
 			})
@@ -324,7 +324,7 @@ func build_upgrade_choices(count: int) -> Array:
 			"title": "Şifa İksiri",
 			"badge": "ANLIK",
 			"desc": "Canını 45 yeniler!",
-			"icon": "🧪",
+			"icon": "heal",
 			"color": Color(0.32, 0.96, 0.56),
 			"priority": 0
 		})
@@ -338,7 +338,7 @@ func _on_upgrade_chosen(kind: String, id: String) -> void:
 		if kind == "evolve":
 			var edef: Dictionary = GameData.SPELL_DEFS[id]
 			vfx.spawn_explosion(player.global_position + Vector3(0, 1.0, 0), 5.8, Color(1.0, 0.85, 0.25), 0.55, true)
-			vfx.spawn_popup_text(player.global_position, "★ " + String(edef["evo_name"]), Color(1.0, 0.88, 0.28))
+			vfx.spawn_popup_text(player.global_position, "EVRİM: " + String(edef["evo_name"]), Color(1.0, 0.88, 0.28))
 			add_shake(0.55)
 	hud.update_slots(player.spells, player.evolved, player.tomes)
 	get_tree().paused = false
@@ -362,13 +362,13 @@ func _on_chest_collected() -> void:
 		var c: Dictionary = opts[i]
 		if c["kind"] == "heal":
 			player.heal(50.0)
-			rewards.append("🧪 +50 Can Yenilendi!")
+			rewards.append("+50 Can Yenilendi!")
 		else:
 			player.apply_upgrade(c["kind"], c["id"])
-			var tag := "★ EVRİM: " if c["kind"] == "evolve" else "+1 "
-			rewards.append("%s %s%s" % [c["icon"], tag, c["title"]])
+			var tag := "EVRİM: " if c["kind"] == "evolve" else "+1 "
+			rewards.append("%s%s" % [tag, c["title"]])
 	player.heal(35.0)
-	rewards.append("💖 +35 Şifa Işığı")
+	rewards.append("+35 Şifa Işığı")
 	hud.update_slots(player.spells, player.evolved, player.tomes)
 	hud.show_chest(rewards)
 

@@ -1,10 +1,10 @@
 shader_type spatial;
 render_mode cull_back, diffuse_burley, specular_schlick_ggx;
 
-uniform vec3 base_grass : source_color = vec3(0.08, 0.14, 0.17);
-uniform vec3 stone_color : source_color = vec3(0.14, 0.18, 0.25);
-uniform vec3 moss_color : source_color = vec3(0.11, 0.23, 0.22);
-uniform vec3 ley_color : source_color = vec3(0.28, 0.85, 0.88);
+uniform vec3 base_grass : source_color = vec3(0.11, 0.21, 0.23);
+uniform vec3 stone_color : source_color = vec3(0.20, 0.26, 0.34);
+uniform vec3 moss_color : source_color = vec3(0.14, 0.30, 0.27);
+uniform vec3 ley_color : source_color = vec3(0.32, 0.88, 0.90);
 uniform vec2 player_xz = vec2(0.0, 0.0);
 
 varying vec3 world_pos;
@@ -36,20 +36,20 @@ void fragment() {
 	float n2 = value_noise(wp * 0.65 + vec2(11.3, 4.7));
 	float n3 = value_noise(wp * 1.9);
 
-	// Cozy mossy cobblestone tiles
-	vec2 tile_uv = wp * 0.42;
+	// Soft cozy mossy flagstones blended organically into meadow
+	vec2 warp = wp + vec2(n2 - 0.5, n1 - 0.5) * 0.45;
+	vec2 tile_uv = warp * 0.38;
 	vec2 tile_id = floor(tile_uv);
 	vec2 tile_f = fract(tile_uv);
 	float jitter = hash21(tile_id);
 	vec2 edge_d = min(tile_f, 1.0 - tile_f);
-	float grout = smoothstep(0.03, 0.11, min(edge_d.x, edge_d.y));
+	float grout = smoothstep(0.02, 0.14, min(edge_d.x, edge_d.y));
 
-	// Mix flagstone patches with soft twilight meadow moss
-	float patch_mask = smoothstep(0.38, 0.68, n1 + n2 * 0.25);
-	vec3 meadow = mix(base_grass, moss_color, smoothstep(0.25, 0.78, n2));
-	vec3 tile_tint = mix(stone_color * 0.85, stone_color * 1.18, jitter);
-	vec3 cobbled = mix(base_grass * 0.62, tile_tint, grout);
-	vec3 col = mix(meadow, cobbled, patch_mask * 0.85);
+	float patch_mask = smoothstep(0.42, 0.72, n1 + n2 * 0.22);
+	vec3 meadow = mix(base_grass, moss_color, smoothstep(0.22, 0.80, n2));
+	vec3 tile_tint = mix(stone_color * 0.88, stone_color * 1.14, jitter);
+	vec3 cobbled = mix(meadow * 0.78, tile_tint, grout);
+	vec3 col = mix(meadow, cobbled, patch_mask * 0.58);
 
 	// Fine sparkle pebbles & subtle variation
 	col += vec3(0.02, 0.035, 0.04) * (n3 - 0.5);

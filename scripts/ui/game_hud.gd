@@ -31,23 +31,23 @@ var _boss_box: VBoxContainer
 var _boss_name_lbl: Label
 var _boss_bar: ProgressBar
 var _boss_banner: Label
-var _mute_btn: Button
-var _title_mute_btn: Button
+var _mute_glyph: IconGlyph
+var _title_mute_glyph: IconGlyph
 var _record_lbl: Label
 
 var _cards_box: VBoxContainer
 var _reroll_btn: Button
 var _chest_items_box: VBoxContainer
 var _summary_stats_lbl: Label
-var _summary_record_lbl: Label
+var _summary_record_row: HBoxContainer
 var _summary_dmg_box: VBoxContainer
 
-const COL_BG := Color(0.06, 0.085, 0.175, 0.88)
+const COL_BG := Color(0.06, 0.085, 0.175, 0.90)
 const COL_CARD := Color(0.095, 0.13, 0.255, 0.96)
 const COL_GOLD := Color(1.0, 0.83, 0.34)
 const COL_CYAN := Color(0.39, 0.90, 0.94)
 const COL_CREAM := Color(1.0, 0.97, 0.90)
-const COL_MUTED := Color(0.74, 0.80, 0.92)
+const COL_MUTED := Color(0.76, 0.82, 0.94)
 const COL_HP := Color(0.30, 0.92, 0.56)
 
 func _ready() -> void:
@@ -100,13 +100,23 @@ func _make_btn(txt: String, bg: Color, border: Color, txt_col: Color, font_sz: i
 	b.focus_mode = Control.FOCUS_NONE
 	return b
 
+func _make_icon_btn(glyph_id: String, icon_col: Color, bg: Color, border: Color, sz: Vector2 = Vector2(46, 42)) -> Dictionary:
+	var b := _make_btn("", bg, border, COL_CREAM, 16, int(sz.y))
+	b.custom_minimum_size = sz
+	var cc := CenterContainer.new()
+	cc.set_anchors_preset(Control.PRESET_FULL_RECT)
+	cc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var g := IconGlyph.new().setup(glyph_id, icon_col, Vector2(24, 24))
+	cc.add_child(g)
+	b.add_child(cc)
+	return {"button": b, "glyph": g}
+
 func _build_ui() -> void:
 	_root = Control.new()
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_root)
 
-	# Full-screen pure one-thumb floating joystick below top HUD & modals
 	joystick = FloatingJoystick.new()
 	joystick.name = "FloatingJoystick"
 	_root.add_child(joystick)
@@ -125,11 +135,9 @@ func _build_title_overlay() -> void:
 	_title_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
 	_root.add_child(_title_overlay)
 
-	# Soft gradient vignette so live 3D diorama wizard shines in center!
 	var top_bar := ColorRect.new()
 	top_bar.color = Color(0.04, 0.055, 0.13, 0.56)
 	top_bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	top_bar.custom_minimum_size = Vector2(0, 260)
 	top_bar.offset_bottom = 260
 	top_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_title_overlay.add_child(top_bar)
@@ -137,7 +145,7 @@ func _build_title_overlay() -> void:
 	var bot_bar := ColorRect.new()
 	bot_bar.color = Color(0.04, 0.055, 0.13, 0.68)
 	bot_bar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	bot_bar.offset_top = -250
+	bot_bar.offset_top = -240
 	bot_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_title_overlay.add_child(bot_bar)
 
@@ -146,10 +154,12 @@ func _build_title_overlay() -> void:
 	top_margin.add_theme_constant_override("margin_top", 56)
 	top_margin.add_theme_constant_override("margin_left", 28)
 	top_margin.add_theme_constant_override("margin_right", 28)
+	top_margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_title_overlay.add_child(top_margin)
 
 	var tv := VBoxContainer.new()
 	tv.add_theme_constant_override("separation", 10)
+	tv.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top_margin.add_child(tv)
 
 	var title := _make_label("MİNİK BÜYÜCÜ", 50, COL_GOLD, HORIZONTAL_ALIGNMENT_CENTER, true, 26)
@@ -164,35 +174,39 @@ func _build_title_overlay() -> void:
 	tagline.custom_minimum_size = Vector2(0, 28)
 	tv.add_child(tagline)
 
-	_title_mute_btn = _make_btn("🔊" if SoundManager.is_enabled() else "🔇", COL_BG, COL_CYAN, COL_CREAM, 22, 50)
-	_title_mute_btn.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	_title_mute_btn.offset_left = -74
-	_title_mute_btn.offset_top = 20
-	_title_mute_btn.offset_right = -18
-	_title_mute_btn.offset_bottom = 70
-	_title_mute_btn.pressed.connect(func():
+	var tmb := _make_icon_btn("sound_on" if SoundManager.is_enabled() else "sound_off", COL_CREAM, COL_BG, COL_CYAN, Vector2(54, 48))
+	var title_mute_btn: Button = tmb["button"]
+	_title_mute_glyph = tmb["glyph"]
+	title_mute_btn.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	title_mute_btn.offset_left = -74
+	title_mute_btn.offset_top = 20
+	title_mute_btn.offset_right = -20
+	title_mute_btn.offset_bottom = 68
+	title_mute_btn.pressed.connect(func():
 		SoundManager.play_ui_click()
 		mute_toggled.emit()
 	)
-	_title_overlay.add_child(_title_mute_btn)
+	_title_overlay.add_child(title_mute_btn)
 
 	var bot_margin := MarginContainer.new()
 	bot_margin.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	bot_margin.offset_top = -220
+	bot_margin.offset_top = -215
 	bot_margin.add_theme_constant_override("margin_bottom", 46)
 	bot_margin.add_theme_constant_override("margin_left", 42)
 	bot_margin.add_theme_constant_override("margin_right", 42)
+	bot_margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_title_overlay.add_child(bot_margin)
 
 	var bv := VBoxContainer.new()
 	bv.add_theme_constant_override("separation", 14)
+	bv.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bot_margin.add_child(bv)
 
 	_record_lbl = _make_label("", 17, COL_GOLD, HORIZONTAL_ALIGNMENT_CENTER, true, 12)
 	_record_lbl.custom_minimum_size = Vector2(0, 30)
 	bv.add_child(_record_lbl)
 
-	var play_btn := _make_btn("✦  OYUNA BAŞLA  ✦", Color(0.16, 0.36, 0.78), COL_GOLD, Color(1.0, 0.98, 0.88), 28, 76)
+	var play_btn := _make_btn("OYUNA BAŞLA", Color(0.16, 0.36, 0.78), COL_GOLD, Color(1.0, 0.98, 0.88), 28, 76)
 	play_btn.name = "StartButton"
 	play_btn.pressed.connect(func():
 		SoundManager.play_ui_click()
@@ -209,8 +223,8 @@ func _build_play_hud() -> void:
 	var top_m := MarginContainer.new()
 	top_m.set_anchors_preset(Control.PRESET_TOP_WIDE)
 	top_m.add_theme_constant_override("margin_top", 16)
-	top_m.add_theme_constant_override("margin_left", 16)
-	top_m.add_theme_constant_override("margin_right", 16)
+	top_m.add_theme_constant_override("margin_left", 14)
+	top_m.add_theme_constant_override("margin_right", 14)
 	top_m.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_play_hud.add_child(top_m)
 
@@ -226,6 +240,7 @@ func _build_play_hud() -> void:
 	v.add_child(xp_row)
 
 	var lvl_panel := PanelContainer.new()
+	lvl_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	lvl_panel.add_theme_stylebox_override("panel", _style_box(Color(0.15, 0.25, 0.56, 0.95), COL_GOLD, 2, 14, 6))
 	lvl_panel.custom_minimum_size = Vector2(92, 34)
 	_lvl_label = _make_label("SV. 1", 18, COL_GOLD)
@@ -233,6 +248,7 @@ func _build_play_hud() -> void:
 	xp_row.add_child(lvl_panel)
 
 	_xp_bar = ProgressBar.new()
+	_xp_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_xp_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_xp_bar.custom_minimum_size = Vector2(0, 24)
 	_xp_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -251,22 +267,36 @@ func _build_play_hud() -> void:
 	v.add_child(info_row)
 
 	var timer_card := PanelContainer.new()
+	timer_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	timer_card.add_theme_stylebox_override("panel", _style_box(COL_BG, Color(0.32, 0.46, 0.68), 1, 12, 6))
-	_timer_label = _make_label("⏱ 00:00", 19, COL_CREAM)
-	timer_card.add_child(_timer_label)
+	var t_hb := HBoxContainer.new()
+	t_hb.add_theme_constant_override("separation", 5)
+	t_hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	t_hb.add_child(IconGlyph.new().setup("clock", COL_CYAN, Vector2(18, 18)))
+	_timer_label = _make_label("00:00", 18, COL_CREAM)
+	t_hb.add_child(_timer_label)
+	timer_card.add_child(t_hb)
 	info_row.add_child(timer_card)
 
 	var kill_card := PanelContainer.new()
+	kill_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	kill_card.add_theme_stylebox_override("panel", _style_box(COL_BG, Color(0.32, 0.46, 0.68), 1, 12, 6))
-	_kills_label = _make_label("✦ 0", 19, COL_GOLD)
-	kill_card.add_child(_kills_label)
+	var k_hb := HBoxContainer.new()
+	k_hb.add_theme_constant_override("separation", 5)
+	k_hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	k_hb.add_child(IconGlyph.new().setup("star", COL_GOLD, Vector2(18, 18)))
+	_kills_label = _make_label("0", 18, COL_GOLD)
+	k_hb.add_child(_kills_label)
+	kill_card.add_child(k_hb)
 	info_row.add_child(kill_card)
 
 	var hp_wrap := VBoxContainer.new()
+	hp_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hp_wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hp_wrap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	hp_wrap.add_theme_constant_override("separation", 2)
 	_hp_bar = ProgressBar.new()
+	_hp_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hp_bar.custom_minimum_size = Vector2(0, 18)
 	_hp_bar.show_percentage = false
 	_hp_bar.add_theme_stylebox_override("background", _style_box(Color(0.10, 0.06, 0.08, 0.92), Color(0.42, 0.50, 0.62), 1, 9, 0))
@@ -279,16 +309,17 @@ func _build_play_hud() -> void:
 	hp_wrap.add_child(_hp_label)
 	info_row.add_child(hp_wrap)
 
-	_mute_btn = _make_btn("🔊" if SoundManager.is_enabled() else "🔇", COL_BG, Color(0.35, 0.55, 0.72), COL_CREAM, 18, 42)
-	_mute_btn.custom_minimum_size = Vector2(46, 42)
-	_mute_btn.pressed.connect(func():
+	var mb := _make_icon_btn("sound_on" if SoundManager.is_enabled() else "sound_off", COL_CREAM, COL_BG, Color(0.35, 0.55, 0.72), Vector2(44, 40))
+	var mute_btn: Button = mb["button"]
+	_mute_glyph = mb["glyph"]
+	mute_btn.pressed.connect(func():
 		SoundManager.play_ui_click()
 		mute_toggled.emit()
 	)
-	info_row.add_child(_mute_btn)
+	info_row.add_child(mute_btn)
 
-	var pause_btn := _make_btn("⏸", COL_BG, Color(0.35, 0.55, 0.72), COL_CREAM, 18, 42)
-	pause_btn.custom_minimum_size = Vector2(46, 42)
+	var pb := _make_icon_btn("pause", COL_CREAM, COL_BG, Color(0.35, 0.55, 0.72), Vector2(44, 40))
+	var pause_btn: Button = pb["button"]
 	pause_btn.pressed.connect(func():
 		SoundManager.play_ui_click()
 		pause_toggled.emit(true)
@@ -301,12 +332,19 @@ func _build_play_hud() -> void:
 	_slots_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(_slots_box)
 
-	# Boss bar (hidden until boss appears)
+	# Boss bar
 	_boss_box = VBoxContainer.new()
 	_boss_box.visible = false
+	_boss_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_boss_box.add_theme_constant_override("separation", 4)
-	_boss_name_lbl = _make_label("BOSS", 19, Color(1.0, 0.42, 0.52), HORIZONTAL_ALIGNMENT_CENTER, true, 12)
-	_boss_box.add_child(_boss_name_lbl)
+	var bhb := HBoxContainer.new()
+	bhb.alignment = BoxContainer.ALIGNMENT_CENTER
+	bhb.add_theme_constant_override("separation", 6)
+	bhb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bhb.add_child(IconGlyph.new().setup("crown", COL_GOLD, Vector2(22, 22)))
+	_boss_name_lbl = _make_label("BOSS", 19, Color(1.0, 0.44, 0.52), HORIZONTAL_ALIGNMENT_CENTER, true, 12)
+	bhb.add_child(_boss_name_lbl)
+	_boss_box.add_child(bhb)
 	_boss_bar = ProgressBar.new()
 	_boss_bar.custom_minimum_size = Vector2(0, 20)
 	_boss_bar.show_percentage = false
@@ -318,17 +356,17 @@ func _build_play_hud() -> void:
 	_boss_box.add_child(_boss_bar)
 	v.add_child(_boss_box)
 
-	_boss_banner = _make_label("⚠ BOSS GELDİ!", 36, Color(1.0, 0.36, 0.46), HORIZONTAL_ALIGNMENT_CENTER, true, 20)
+	_boss_banner = _make_label("BOSS GELDİ!", 36, Color(1.0, 0.36, 0.46), HORIZONTAL_ALIGNMENT_CENTER, true, 20)
 	_boss_banner.set_anchors_preset(Control.PRESET_CENTER)
 	_boss_banner.offset_left = -260
 	_boss_banner.offset_right = 260
 	_boss_banner.offset_top = -120
 	_boss_banner.offset_bottom = -60
 	_boss_banner.visible = false
+	_boss_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_play_hud.add_child(_boss_banner)
 
-	# Soft touch hint at bottom that disappears after player moves
-	_hint_label = _make_label("👆 Yürümek için parmağını ekranda kaydır\nBüyüler otomatik atılır!", 19, COL_CREAM, HORIZONTAL_ALIGNMENT_CENTER, true, 13)
+	_hint_label = _make_label("Yürümek için parmağını ekranda kaydır\nBüyüler otomatik atılır!", 19, COL_CREAM, HORIZONTAL_ALIGNMENT_CENTER, true, 13)
 	_hint_label.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	_hint_label.offset_top = -135
 	_hint_label.offset_bottom = -55
@@ -358,7 +396,7 @@ func _build_level_modal() -> void:
 	vb.add_theme_constant_override("separation", 14)
 	panel.add_child(vb)
 
-	var hdr := _make_label("✨ SEVİYE ATLADIN!", 34, COL_GOLD, HORIZONTAL_ALIGNMENT_CENTER, true, 20)
+	var hdr := _make_label("SEVİYE ATLADIN!", 34, COL_GOLD, HORIZONTAL_ALIGNMENT_CENTER, true, 20)
 	vb.add_child(hdr)
 	var sub := _make_label("Büyünü veya tılsımını seç", 18, COL_CYAN, HORIZONTAL_ALIGNMENT_CENTER, true, 12)
 	vb.add_child(sub)
@@ -367,7 +405,7 @@ func _build_level_modal() -> void:
 	_cards_box.add_theme_constant_override("separation", 12)
 	vb.add_child(_cards_box)
 
-	_reroll_btn = _make_btn("🎲 Seçenekleri Yenile (1)", Color(0.14, 0.22, 0.42), COL_CYAN, COL_CREAM, 18, 52)
+	_reroll_btn = _make_btn("Seçenekleri Yenile (1)", Color(0.14, 0.22, 0.42), COL_CYAN, COL_CREAM, 18, 52)
 	_reroll_btn.pressed.connect(func():
 		SoundManager.play_ui_click()
 		reroll_requested.emit()
@@ -395,7 +433,12 @@ func _build_chest_modal() -> void:
 	vb.add_theme_constant_override("separation", 14)
 	panel.add_child(vb)
 
-	vb.add_child(_make_label("🎁 KADİM BÜYÜ SANDIĞI!", 32, COL_GOLD, HORIZONTAL_ALIGNMENT_CENTER, true, 18))
+	var ch_hdr := HBoxContainer.new()
+	ch_hdr.alignment = BoxContainer.ALIGNMENT_CENTER
+	ch_hdr.add_theme_constant_override("separation", 10)
+	ch_hdr.add_child(IconGlyph.new().setup("trophy", COL_GOLD, Vector2(30, 30)))
+	ch_hdr.add_child(_make_label("KADİM BÜYÜ SANDIĞI!", 30, COL_GOLD, HORIZONTAL_ALIGNMENT_CENTER, true, 18))
+	vb.add_child(ch_hdr)
 	_chest_items_box = VBoxContainer.new()
 	_chest_items_box.add_theme_constant_override("separation", 10)
 	vb.add_child(_chest_items_box)
@@ -430,14 +473,14 @@ func _build_pause_modal() -> void:
 	panel.add_child(vb)
 
 	vb.add_child(_make_label("DURAKLATILDI", 32, COL_GOLD))
-	var res_btn := _make_btn("▶  DEVAM ET", Color(0.16, 0.38, 0.74), COL_CYAN, Color.WHITE, 24, 64)
+	var res_btn := _make_btn("DEVAM ET", Color(0.16, 0.38, 0.74), COL_CYAN, Color.WHITE, 24, 64)
 	res_btn.pressed.connect(func():
 		SoundManager.play_ui_click()
 		pause_toggled.emit(false)
 	)
 	vb.add_child(res_btn)
 
-	var rst_btn := _make_btn("🔄  YENİDEN BAŞLA", Color(0.24, 0.18, 0.32), COL_GOLD, COL_CREAM, 22, 60)
+	var rst_btn := _make_btn("YENİDEN BAŞLA", Color(0.24, 0.18, 0.32), COL_GOLD, COL_CREAM, 22, 60)
 	rst_btn.pressed.connect(func():
 		SoundManager.play_ui_click()
 		_pause_modal.visible = false
@@ -467,9 +510,13 @@ func _build_gameover_modal() -> void:
 	panel.add_child(vb)
 
 	vb.add_child(_make_label("OYUN BİTTİ", 38, Color(1.0, 0.48, 0.48)))
-	_summary_record_lbl = _make_label("🏆 YENİ REKOR!", 22, COL_GOLD)
-	_summary_record_lbl.visible = false
-	vb.add_child(_summary_record_lbl)
+	_summary_record_row = HBoxContainer.new()
+	_summary_record_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_summary_record_row.add_theme_constant_override("separation", 8)
+	_summary_record_row.add_child(IconGlyph.new().setup("trophy", COL_GOLD, Vector2(24, 24)))
+	_summary_record_row.add_child(_make_label("YENİ REKOR!", 22, COL_GOLD))
+	_summary_record_row.visible = false
+	vb.add_child(_summary_record_row)
 
 	_summary_stats_lbl = _make_label("", 20, COL_CREAM)
 	vb.add_child(_summary_stats_lbl)
@@ -479,7 +526,7 @@ func _build_gameover_modal() -> void:
 	_summary_dmg_box.add_theme_constant_override("separation", 8)
 	vb.add_child(_summary_dmg_box)
 
-	var retry_btn := _make_btn("🔄  TEKRAR OYNA", Color(0.16, 0.38, 0.78), COL_GOLD, Color.WHITE, 26, 70)
+	var retry_btn := _make_btn("TEKRAR OYNA", Color(0.16, 0.38, 0.78), COL_GOLD, Color.WHITE, 26, 70)
 	retry_btn.pressed.connect(func():
 		SoundManager.play_ui_click()
 		_gameover_modal.visible = false
@@ -497,11 +544,10 @@ func show_title() -> void:
 	joystick.set_active(false)
 	update_mute_icons()
 	if GameData.best_time_sec > 0.0:
-		_record_lbl.text = "🏆 En İyi: %s  •  ✦ %d Yaratık  •  Sv. %d" % [GameData.format_time(GameData.best_time_sec), GameData.best_kills, GameData.best_level]
-		_record_lbl.visible = true
+		_record_lbl.text = "En İyi: %s  •  %d Yaratık  •  Sv. %d" % [GameData.format_time(GameData.best_time_sec), GameData.best_kills, GameData.best_level]
 	else:
-		_record_lbl.text = "✨ 6 Büyü • 6 Evrim • Sınırsız Dalga!"
-		_record_lbl.visible = true
+		_record_lbl.text = "6 Büyü • 6 Evrim • Sınırsız Dalga!"
+	_record_lbl.visible = true
 
 func show_playing() -> void:
 	_title_overlay.visible = false
@@ -523,15 +569,15 @@ func set_pause_visible(vis: bool) -> void:
 	joystick.set_active(not vis)
 
 func update_mute_icons() -> void:
-	var ic := "🔊" if SoundManager.is_enabled() else "🔇"
-	if _mute_btn:
-		_mute_btn.text = ic
-	if _title_mute_btn:
-		_title_mute_btn.text = ic
+	var gid := "sound_on" if SoundManager.is_enabled() else "sound_off"
+	if _mute_glyph:
+		_mute_glyph.set_glyph(gid, COL_CREAM)
+	if _title_mute_glyph:
+		_title_mute_glyph.set_glyph(gid, COL_CREAM)
 
 func update_stats(elapsed_sec: float, kills: int, hp: float, max_hp: float, xp: float, xp_needed: float, lvl: int) -> void:
-	_timer_label.text = "⏱ " + GameData.format_time(elapsed_sec)
-	_kills_label.text = "✦ %d" % kills
+	_timer_label.text = GameData.format_time(elapsed_sec)
+	_kills_label.text = "%d" % kills
 	_lvl_label.text = "SV. %d" % lvl
 	_xp_bar.max_value = maxf(xp_needed, 1.0)
 	_xp_bar.value = xp
@@ -558,13 +604,18 @@ func update_slots(spells: Dictionary, evolved: Dictionary, tomes: Dictionary) ->
 		var def: Dictionary = GameData.SPELL_DEFS[sid]
 		var is_evo := bool(evolved.get(sid, false))
 		var chip := PanelContainer.new()
+		chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		chip.add_theme_stylebox_override("panel", _style_box(
 			Color(0.28, 0.22, 0.08, 0.94) if is_evo else COL_BG,
 			COL_GOLD if is_evo else (def["color"] as Color),
 			2, 10, 5
 		))
-		var lbl := _make_label("%s %s" % [def["icon"], "★" if is_evo else str(lv)], 15, COL_GOLD if is_evo else COL_CREAM)
-		chip.add_child(lbl)
+		var hb := HBoxContainer.new()
+		hb.add_theme_constant_override("separation", 4)
+		hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hb.add_child(IconGlyph.new().setup(sid, COL_GOLD if is_evo else (def["color"] as Color), Vector2(18, 18)))
+		hb.add_child(_make_label("EV" if is_evo else str(lv), 14, COL_GOLD if is_evo else COL_CREAM))
+		chip.add_child(hb)
 		_slots_box.add_child(chip)
 	for tid in GameData.TOME_ORDER:
 		var lv := int(tomes.get(tid, 0))
@@ -572,13 +623,19 @@ func update_slots(spells: Dictionary, evolved: Dictionary, tomes: Dictionary) ->
 			continue
 		var tdef: Dictionary = GameData.TOME_DEFS[tid]
 		var chip := PanelContainer.new()
-		chip.add_theme_stylebox_override("panel", _style_box(Color(0.08, 0.12, 0.22, 0.85), Color(0.50, 0.60, 0.82), 1, 10, 4))
-		chip.add_child(_make_label("%s %d" % [tdef["icon"], lv], 13, COL_MUTED))
+		chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		chip.add_theme_stylebox_override("panel", _style_box(Color(0.08, 0.12, 0.22, 0.88), Color(0.50, 0.60, 0.82), 1, 10, 4))
+		var hb := HBoxContainer.new()
+		hb.add_theme_constant_override("separation", 4)
+		hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hb.add_child(IconGlyph.new().setup(tid, tdef["color"] as Color, Vector2(16, 16)))
+		hb.add_child(_make_label(str(lv), 13, COL_MUTED))
+		chip.add_child(hb)
 		_slots_box.add_child(chip)
 
 func show_boss_bar(boss_name: String, max_hp: float) -> void:
 	_boss_box.visible = true
-	_boss_name_lbl.text = "👑 " + boss_name
+	_boss_name_lbl.text = boss_name
 	_boss_bar.max_value = max_hp
 	_boss_bar.value = max_hp
 	_boss_banner.visible = true
@@ -601,7 +658,7 @@ func show_level_up(choices: Array, rerolls_left: int) -> void:
 	joystick.set_active(false)
 	for ch in _cards_box.get_children():
 		ch.queue_free()
-	_reroll_btn.text = "🎲 Seçenekleri Yenile (%d)" % rerolls_left
+	_reroll_btn.text = "Seçenekleri Yenile (%d)" % rerolls_left
 	_reroll_btn.disabled = (rerolls_left <= 0)
 	_level_modal.visible = true
 
@@ -612,7 +669,6 @@ func show_level_up(choices: Array, rerolls_left: int) -> void:
 		var title_txt: String = c["title"]
 		var badge_txt: String = c["badge"]
 		var desc_txt: String = c["desc"]
-		var icon_txt: String = c["icon"]
 		var accent: Color = c["color"]
 
 		var btn := Button.new()
@@ -623,10 +679,6 @@ func show_level_up(choices: Array, rerolls_left: int) -> void:
 		btn.add_theme_stylebox_override("hover", _style_box(bg_col.lightened(0.12), accent.lightened(0.18), 3, 18, 14))
 		btn.add_theme_stylebox_override("pressed", _style_box(bg_col.darkened(0.1), COL_GOLD, 3, 18, 14))
 
-		var hb := HBoxContainer.new()
-		hb.set_anchors_preset(Control.PRESET_FULL_RECT)
-		hb.add_theme_constant_override("separation", 16)
-		hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var hm := MarginContainer.new()
 		hm.set_anchors_preset(Control.PRESET_FULL_RECT)
 		hm.add_theme_constant_override("margin_left", 16)
@@ -634,15 +686,22 @@ func show_level_up(choices: Array, rerolls_left: int) -> void:
 		hm.add_theme_constant_override("margin_top", 10)
 		hm.add_theme_constant_override("margin_bottom", 10)
 		hm.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		hm.add_child(hb)
 		btn.add_child(hm)
+
+		var hb := HBoxContainer.new()
+		hb.add_theme_constant_override("separation", 16)
+		hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hm.add_child(hb)
 
 		var icon_panel := PanelContainer.new()
 		icon_panel.custom_minimum_size = Vector2(68, 68)
 		icon_panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		icon_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		icon_panel.add_theme_stylebox_override("panel", _style_box(Color(accent.r * 0.25, accent.g * 0.25, accent.b * 0.25, 0.95), accent, 2, 16, 4))
-		icon_panel.add_child(_make_label(icon_txt, 34, COL_CREAM))
+		icon_panel.add_theme_stylebox_override("panel", _style_box(Color(accent.r * 0.22, accent.g * 0.22, accent.b * 0.22, 0.95), accent, 2, 16, 4))
+		var ic := CenterContainer.new()
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ic.add_child(IconGlyph.new().setup(id, accent.lightened(0.25), Vector2(40, 40)))
+		icon_panel.add_child(ic)
 		hb.add_child(icon_panel)
 
 		var tv := VBoxContainer.new()
@@ -690,8 +749,8 @@ func show_chest(rewards: Array[String]) -> void:
 
 func show_gameover(elapsed_sec: float, kills: int, level: int, is_record: bool, spell_damage: Dictionary) -> void:
 	joystick.set_active(false)
-	_summary_record_lbl.visible = is_record
-	_summary_stats_lbl.text = "⏱ Süre: %s   •   ✦ %d Yaratık   •   Sv. %d" % [GameData.format_time(elapsed_sec), kills, level]
+	_summary_record_row.visible = is_record
+	_summary_stats_lbl.text = "Süre: %s   •   %d Yaratık   •   Sv. %d" % [GameData.format_time(elapsed_sec), kills, level]
 	for ch in _summary_dmg_box.get_children():
 		ch.queue_free()
 	var max_d := 1.0
@@ -705,7 +764,9 @@ func show_gameover(elapsed_sec: float, kills: int, level: int, is_record: bool, 
 		var row := VBoxContainer.new()
 		row.add_theme_constant_override("separation", 3)
 		var top := HBoxContainer.new()
-		var nl := _make_label("%s %s" % [def["icon"], def["name"]], 15, COL_CREAM, HORIZONTAL_ALIGNMENT_LEFT)
+		top.add_theme_constant_override("separation", 8)
+		top.add_child(IconGlyph.new().setup(sid, def["color"] as Color, Vector2(18, 18)))
+		var nl := _make_label(String(def["name"]), 15, COL_CREAM, HORIZONTAL_ALIGNMENT_LEFT)
 		nl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		top.add_child(nl)
 		top.add_child(_make_label("%d" % int(roundf(dmg)), 15, COL_GOLD, HORIZONTAL_ALIGNMENT_RIGHT))

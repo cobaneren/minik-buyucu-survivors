@@ -366,18 +366,19 @@ func spawn_damage_number(pos: Vector3, amount: int, is_crit: bool = false, custo
 			var lbl: Label3D = p.node
 			lbl.global_position = pos + Vector3(randf_range(-0.35, 0.35), 1.05, randf_range(-0.25, 0.25))
 			if is_crit:
-				lbl.text = "★ %d" % amount
-				p.color = Color(1.0, 0.85, 0.26)
+				lbl.text = "%d!" % amount
+				p.color = Color(1.0, 0.88, 0.26)
 				p.base_scale = 1.42
 			elif custom_color.a > 0.0:
 				lbl.text = "%d" % amount
 				p.color = custom_color
-				p.base_scale = 1.02
+				p.base_scale = 1.06
 			else:
 				lbl.text = "%d" % amount
-				p.color = Color(0.98, 0.96, 0.92)
-				p.base_scale = 0.94
+				p.color = Color(1.0, 0.98, 0.94)
+				p.base_scale = 0.98
 			lbl.modulate = p.color
+			lbl.outline_modulate = Color(0.04, 0.05, 0.12, 0.95)
 			lbl.scale = Vector3.ONE * p.base_scale
 			lbl.visible = true
 			break
@@ -549,7 +550,9 @@ func update_all(delta: float, player_pos: Vector3, magnet_radius: float, on_xp: 
 		var punch := 1.0 + sin(minf(ratio * 4.0, 1.0) * PI) * 0.28
 		lbl.scale = Vector3.ONE * float(p.base_scale) * punch
 		var c: Color = p.color
-		lbl.modulate = Color(c.r, c.g, c.b, clampf(1.3 - ratio * 1.4, 0.0, 1.0))
+		var a := clampf(1.3 - ratio * 1.4, 0.0, 1.0)
+		lbl.modulate = Color(c.r, c.g, c.b, a)
+		lbl.outline_modulate = Color(0.04, 0.05, 0.12, a * 0.95)
 
 	# Update XP gems & pickups
 	var mag_r2 := magnet_radius * magnet_radius
