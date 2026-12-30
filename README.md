@@ -1,9 +1,10 @@
 # Minik Büyücü: Yıldız Muhafızı (Godot 4.8)
 
 ## Telefonda Hemen Oyna / İndir
+- **Obtainium ile Tek Tıkla Ekle & Kur:** [Obtainium'da Aç](https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22com.minikbuyucu.survivors%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fcobaneren%2Fminik-buyucu-survivors%22%2C%22author%22%3A%22cobaneren%22%2C%22name%22%3A%22Minik%20B%5Cu00fcy%5Cu00fcc%5Cu00fc%3A%20Y%5Cu0131ld%5Cu0131z%20Muhaf%5Cu0131z%5Cu0131%22%7D) (veya Obtainium → **Add App** kısmına `https://github.com/cobaneren/minik-buyucu-survivors` yapıştır!)
 - **Mobil Tarayıcıda Hemen Oyna (GitHub Pages):** https://cobaneren.github.io/minik-buyucu-survivors/
-- **Android APK Doğrudan İndir (`MinikBuyucuSurvivors.apk`, 54 MB, arm64-v8a + armeabi-v7a):** https://github.com/cobaneren/minik-buyucu-survivors/raw/releases/MinikBuyucuSurvivors.apk
-- **WebGL2 Paketi İndir (`MinikBuyucuSurvivors-Web.zip`, 9.5 MB):** https://github.com/cobaneren/minik-buyucu-survivors/raw/releases/MinikBuyucuSurvivors-Web.zip
+- **Android APK Doğrudan İndir (`MinikBuyucuSurvivors.apk`, 54 MB, arm64-v8a + armeabi-v7a):** https://github.com/cobaneren/minik-buyucu-survivors/releases/latest/download/MinikBuyucuSurvivors.apk
+- **WebGL2 Paketi İndir (`MinikBuyucuSurvivors-Web.zip`, 9.5 MB):** https://github.com/cobaneren/minik-buyucu-survivors/releases/latest/download/MinikBuyucuSurvivors-Web.zip
 
 ---
 
