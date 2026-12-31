@@ -1,186 +1,102 @@
 extends Node
 
-const SAVE_PATH := "user://save.json"
+const SAVE_PATH := "user://muhur_ciragi_save.json"
 
 var best_time_sec: float = 0.0
 var best_kills: int = 0
-var best_level: int = 1
-var total_runs: int = 0
+var best_loop_combo: int = 0
 var sound_enabled: bool = true
 
-const SPELL_DEFS := {
-	"star_bolt": {
-		"id": "star_bolt",
-		"name": "Yıldız Okları",
-		"evo_name": "Süpernova Yağmuru",
-		"icon": "✦",
-		"color": Color(0.39, 0.90, 0.95),
-		"evo_tome": "multicast",
-		"desc": "En yakın düşmanlara ışıldayan yıldız okları fırlatır.",
-		"evo_desc": "Her vuruşta 3 mini yıldıza bölünen prizmatik fırtına!",
+# Strictly 6 handcrafted, mechanically distinct Grimoire Stamps (zero filler bloat)
+const UPGRADE_ORDER: Array[String] = [
+	"ember_chalk",
+	"echo_seal",
+	"master_chalk",
+	"brass_pendulum",
+	"clay_wand",
+	"kiln_armor"
+]
+
+const UPGRADE_DEFS := {
+	"ember_chalk": {
+		"id": "ember_chalk",
+		"name": "Kor Tebeşiri",
+		"tag": "ÇİZGİ YAKAR",
+		"color": Color(0.85, 0.31, 0.20),
+		"max_lv": 4,
 		"levels": [
-			"2 ok • Hızlı atış",
-			"3 ok • +Hasar",
-			"4 ok • +1 Delip geçme",
-			"5 ok • Seri atış",
-			"6 ok • +2 Delip geçme, yüksek hasar"
+			"Çizdiğin tebeşir izi üzerinden geçenleri yakar ve %35 yavaşlatır.",
+			"Mühürlenen alan 3 sn korlaşır, içine girenleri sürekli yakar.",
+			"Kor çizgi hasarı +%60 artar, yavaşlatma %50 olur.",
+			"Çember kapandığında merkezde dev bir fırın sütunu patlar!"
 		]
 	},
-	"fireball": {
-		"id": "fireball",
-		"name": "Ateş Topu",
-		"evo_name": "Ejderha Meteoru",
-		"icon": "🔥",
-		"color": Color(1.0, 0.56, 0.18),
-		"evo_tome": "tome_area",
-		"desc": "En kalabalık sürüye patlayan ateş topu savurur.",
-		"evo_desc": "Gökten dev meteorlar indirir, yeri 3.5 sn lavla yakar!",
+	"echo_seal": {
+		"id": "echo_seal",
+		"name": "Yankı Mührü",
+		"tag": "ÇEMBER GÜCÜ",
+		"color": Color(0.88, 0.64, 0.20),
+		"max_lv": 4,
 		"levels": [
-			"Kalabalık hedefli ateş patlaması",
-			"+35% patlama alanı & hasar",
-			"2 ateş topu aynı anda!",
-			"+45% hasar & daha hızlı",
-			"3 dev ateş topu & sarsıntı!"
+			"Mühür hasarı +%40 artar ve 0.45 sn sonra ikinci kez vurur.",
+			"Çember merkezinden dışarı 6 taş dikeni fırlar.",
+			"Yankı vuruşu düşmanları merkeze doğru vakumlar (+8 diken).",
+			"Çifte yankı + 12 taş dikeni • Dev mühür sarsıntısı!"
 		]
 	},
-	"frost_shards": {
-		"id": "frost_shards",
-		"name": "Buzul Kristalleri",
-		"evo_name": "Mutlak Sıfır Fırtınası",
-		"icon": "❄",
-		"color": Color(0.48, 0.85, 1.0),
-		"evo_tome": "boots",
-		"desc": "Leo'nun etrafında dönen buz kristalleri düşmanı yavaşlatır.",
-		"evo_desc": "Çift ters halka + düşmanları donduran buz novası!",
+	"master_chalk": {
+		"id": "master_chalk",
+		"name": "Usta Tebeşiri",
+		"tag": "HIZ & MENZİL",
+		"color": Color(0.12, 0.48, 0.55),
+		"max_lv": 4,
 		"levels": [
-			"2 dönen buz kristali • %40 yavaşlatma",
-			"3 kristal • +Hasar",
-			"4 kristal • Daha hızlı dönüş",
-			"5 kristal • Geniş yörünge",
-			"6 kristal • Güçlü geri itme & donma!"
+			"Tebeşir izi +%35 uzar, yürüme hızı +%14 artar.",
+			"Tebeşir izi +%70 uzar, boncuk çekim alanı ikiye katlanır.",
+			"Yürüme hızı +%28 • Geniş sürüleri tek halkada sar!",
+			"Dev tebeşir menzili • Çember kapatınca 2 sn hız patlaması!"
 		]
 	},
-	"chain_lightning": {
-		"id": "chain_lightning",
-		"name": "Zincirleme Yıldırım",
-		"evo_name": "Fırtına Hükümdarı",
-		"icon": "⚡",
-		"color": Color(0.95, 0.90, 0.35),
-		"evo_tome": "wizard_hat",
-		"desc": "Asadan fırlayıp düşmandan düşmana sıçrayan şimşek.",
-		"evo_desc": "2 kat hızlı çarpar, uçlarda patlayan yıldırım küresi bırakır!",
+	"brass_pendulum": {
+		"id": "brass_pendulum",
+		"name": "Pirinç Sarkaç",
+		"tag": "SÜRÜ GÜTME",
+		"color": Color(0.72, 0.52, 0.18),
+		"max_lv": 4,
 		"levels": [
-			"3 düşmana sıçrayan şimşek",
-			"4 hedef • +Hasar",
-			"5 hedef • Daha hızlı",
-			"6 hedef • Yüksek kritik şansı",
-			"8 hedef • Devasa elektrik zinciri!"
+			"Etrafında dönen ağır pirinç gülle yaratıkları savurup toplar.",
+			"2 pirinç sarkaç • Daha sert geri itme ve hasar.",
+			"3 pirinç sarkaç • Zırhlı muhafızları sersemletir.",
+			"4 ağır gülle • Çember içine sürü gütmek çok kolaylaşır!"
 		]
 	},
-	"arcane_tornado": {
-		"id": "arcane_tornado",
-		"name": "Büyülü Kasırga",
-		"evo_name": "Karadelik Hortumu",
-		"icon": "🌀",
-		"color": Color(0.56, 0.96, 0.72),
-		"evo_tome": "magnet",
-		"desc": "Düşmanları içine çekip savuran mistik rüzgar hortumu.",
-		"evo_desc": "Devasa çekim alanı; sonunda patlayan büyü şoku!",
+	"clay_wand": {
+		"id": "clay_wand",
+		"name": "Kil Bilyesi",
+		"tag": "ASA ATIŞI",
+		"color": Color(0.42, 0.36, 0.30),
+		"max_lv": 4,
 		"levels": [
-			"1 çekim hortumu",
-			"+Genişlik & çekim gücü",
-			"2 hortum aynı anda!",
-			"+Hasar & uzun süre",
-			"3 dev hortum • Süper çekim!"
+			"Asa 2 kil bilyesi birden fırlatır, atış hızı +%25 artar.",
+			"Bilyeler 1 düşmanı delip geçer ve geri iter.",
+			"3 kil bilyesi • Yüksek sersemletme ve kırılma hasarı.",
+			"4 ağır bilye • Çarpınca şarapnel parçalarına ayrılır!"
 		]
 	},
-	"star_aura": {
-		"id": "star_aura",
-		"name": "Yıldız Kalkanı",
-		"evo_name": "Güneş Tapınağı",
-		"icon": "☀",
-		"color": Color(1.0, 0.85, 0.42),
-		"evo_tome": "crystal_heart",
-		"desc": "Etrafına kutsal dalgalar yayar ve yenilenen kalkan verir.",
-		"evo_desc": "Can yenileyen dev aura; kalkan kırılınca dev şok dalgası!",
+	"kiln_armor": {
+		"id": "kiln_armor",
+		"name": "Sırlı Zırh",
+		"tag": "KORUMA & CAN",
+		"color": Color(0.32, 0.54, 0.34),
+		"max_lv": 4,
 		"levels": [
-			"Kutsal hale + 12 sn yenilenen kalkan",
-			"+Alan & hasar • 10 sn kalkan",
-			"+Geri itme • 8.5 sn kalkan",
-			"+Yüksek hasar • 7 sn kalkan",
-			"Dev altın hale • 5 sn kalkan!"
+			"+30 Maks Can, anında iyileşme ve 10 sn'de yenilenen porselen kalkan.",
+			"+30 Maks Can • Kalkan kırılınca etraftaki düşmanları uzağa savurur.",
+			"+40 Maks Can • Kalkan 7 sn'de yenilenir, saniyede +1.2 Can.",
+			"+50 Maks Can • Kalkan 5 sn'de yenilenir ve kırılınca taş halkası saçar!"
 		]
 	}
 }
-
-const TOME_DEFS := {
-	"wizard_hat": {
-		"id": "wizard_hat",
-		"name": "Büyücünün Şapkası",
-		"icon": "🎩",
-		"color": Color(0.55, 0.72, 1.0),
-		"stat": "Bekleme süresi -10%",
-		"evo_pair": "chain_lightning"
-	},
-	"multicast": {
-		"id": "multicast",
-		"name": "Çoğaltma Küresi",
-		"icon": "🔮",
-		"color": Color(0.42, 0.95, 0.88),
-		"stat": "Büyülere +1 mermi / atış",
-		"evo_pair": "star_bolt"
-	},
-	"tome_area": {
-		"id": "tome_area",
-		"name": "Kadim Kitap",
-		"icon": "📘",
-		"color": Color(1.0, 0.68, 0.34),
-		"stat": "Büyü alanı & yarıçapı +18%",
-		"evo_pair": "fireball"
-	},
-	"boots": {
-		"id": "boots",
-		"name": "Hız Çizmesi",
-		"icon": "🥾",
-		"color": Color(0.52, 0.94, 0.65),
-		"stat": "Yürüme hızı +12%",
-		"evo_pair": "frost_shards"
-	},
-	"magnet": {
-		"id": "magnet",
-		"name": "Mana Mıknatısı",
-		"icon": "🧲",
-		"color": Color(1.0, 0.48, 0.68),
-		"stat": "XP toplama menzili +35%, XP +15%",
-		"evo_pair": "arcane_tornado"
-	},
-	"crystal_heart": {
-		"id": "crystal_heart",
-		"name": "Kristal Kalp",
-		"icon": "💖",
-		"color": Color(1.0, 0.42, 0.54),
-		"stat": "+25 Maks Can & +0.6 Can/sn",
-		"evo_pair": "star_aura"
-	}
-}
-
-const SPELL_ORDER: Array[String] = [
-	"star_bolt",
-	"fireball",
-	"frost_shards",
-	"chain_lightning",
-	"arcane_tornado",
-	"star_aura"
-]
-
-const TOME_ORDER: Array[String] = [
-	"wizard_hat",
-	"multicast",
-	"tome_area",
-	"boots",
-	"magnet",
-	"crystal_heart"
-]
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -189,50 +105,45 @@ func _ready() -> void:
 func load_save() -> void:
 	if not FileAccess.file_exists(SAVE_PATH):
 		return
-	var file := FileAccess.open(SAVE_PATH, FileAccess.READ)
-	if file == null:
+	var f := FileAccess.open(SAVE_PATH, FileAccess.READ)
+	if f == null:
 		return
-	var txt := file.get_as_text()
-	file.close()
+	var txt := f.get_as_text()
+	f.close()
 	var parsed: Variant = JSON.parse_string(txt)
 	if typeof(parsed) == TYPE_DICTIONARY:
 		var d: Dictionary = parsed
 		best_time_sec = float(d.get("best_time_sec", 0.0))
 		best_kills = int(d.get("best_kills", 0))
-		best_level = int(d.get("best_level", 1))
-		total_runs = int(d.get("total_runs", 0))
+		best_loop_combo = int(d.get("best_loop_combo", 0))
 		sound_enabled = bool(d.get("sound_enabled", true))
 
 func save_data() -> void:
-	var d := {
+	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	if f == null:
+		return
+	f.store_string(JSON.stringify({
 		"best_time_sec": best_time_sec,
 		"best_kills": best_kills,
-		"best_level": best_level,
-		"total_runs": total_runs,
+		"best_loop_combo": best_loop_combo,
 		"sound_enabled": sound_enabled
-	}
-	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
-	if file == null:
-		return
-	file.store_string(JSON.stringify(d))
-	file.close()
+	}))
+	f.close()
 
-func record_run(time_sec: float, kills: int, level: int) -> bool:
-	total_runs += 1
-	var is_record := false
+func record_run(time_sec: float, kills: int, max_combo: int) -> bool:
+	var is_rec := false
 	if time_sec > best_time_sec:
 		best_time_sec = time_sec
-		is_record = true
+		is_rec = true
 	if kills > best_kills:
 		best_kills = kills
-		is_record = true
-	if level > best_level:
-		best_level = level
+		is_rec = true
+	if max_combo > best_loop_combo:
+		best_loop_combo = max_combo
+		is_rec = true
 	save_data()
-	return is_record
+	return is_rec
 
 func format_time(sec: float) -> String:
-	var total := int(max(sec, 0.0))
-	var mins := total / 60
-	var rem := total % 60
-	return "%02d:%02d" % [mins, rem]
+	var t := int(max(sec, 0.0))
+	return "%02d:%02d" % [t / 60, t % 60]
